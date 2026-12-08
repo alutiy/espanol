@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>Японский — тренажёр слов</title>
+<style>
+:root{
+  --bg:#f6f3ee; --card:#ffffff; --text:#1d1b19; --muted:#6f6a63;
+  --line:#e6e0d8; --accent:#b4452c; --accent-dark:#93371f; --accent-soft:#f6e6e0;
+  --ok:#1f7a4d; --okbg:#e6f4ec; --bad:#a7231b; --badbg:#fdecea;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12100e; --card:#1c1917; --text:#f2ede7; --muted:#a39b91;
+    --line:#2c2823; --accent:#f0785f; --accent-dark:#ff9580; --accent-soft:#3a221c;
+    --ok:#7bd3a4; --okbg:#12291d; --bad:#ff8a80; --badbg:#2a1513;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Hiragino Sans","Yu Gothic",sans-serif;
+  font-size:17px; line-height:1.45; -webkit-text-size-adjust:100%;
+  min-height:100vh; min-height:100dvh;
+}
+.app{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;font-size:15px}
+.lessons{display:flex;flex-direction:column;gap:10px}
+.lesson{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;font:inherit;color:inherit;cursor:pointer;
+}
+.lesson:active{transform:scale(.985)}
+.lesson .num{
+  flex:0 0 44px;height:44px;border-radius:12px;background:var(--accent-soft);
+  color:var(--accent);display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;
+}
+.lesson .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lesson .info b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lesson small{color:var(--muted);font-size:13px}
+.lesson .best{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.link{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:6px 0;cursor:pointer}
+.counter{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:18px}
+.progress .bar{height:100%;background:var(--accent);border-radius:99px;transition:width .25s ease}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.promptRow{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.promptRow .prompt{margin-bottom:0;flex:1 1 auto;min-width:0}
+.prompt{font-size:30px;font-weight:600;letter-spacing:-.01em;margin-bottom:20px;word-break:break-word}
+.speak{
+  flex:0 0 50px;width:50px;height:50px;border-radius:50%;padding:0;
+  border:1.5px solid var(--line);background:var(--bg);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+}
+.speak:active{background:var(--accent-soft)}
+.speak.speaking{animation:pulse .7s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(.92)}}
+.speak svg{width:23px;height:23px;display:block}
+.speak.small{flex:0 0 34px;width:34px;height:34px}
+.speak.small svg{width:17px;height:17px}
+.ansrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.answer{
+  display:block;width:100%;font-size:17px;padding:14px 16px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--bg);color:var(--text);
+  outline:none;appearance:none;-webkit-appearance:none;
+}
+.answer:focus{border-color:var(--accent)}
+.answer:disabled{opacity:.9}
+.primary{
+  display:block;width:100%;margin-top:12px;padding:15px 16px;border:0;border-radius:12px;
+  background:var(--accent);color:#fff;font:inherit;font-weight:600;font-size:17px;cursor:pointer;
+}
+.primary:active{background:var(--accent-dark)}
+.feedback{margin-top:16px;padding:14px 16px;border-radius:12px;font-size:16px}
+.feedback.ok{background:var(--okbg);color:var(--ok)}
+.feedback.bad{background:var(--badbg);color:var(--bad)}
+.feedback .ans{display:block;margin-top:4px;font-size:19px;font-weight:700;color:var(--text)}
+.feedback .given{color:var(--muted);font-size:14px;margin-top:6px}
+.result{text-align:center;padding:26px 18px}
+.score{font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.score small{font-size:22px;color:var(--muted);font-weight:500}
+.pct{font-size:18px;color:var(--muted);margin-top:6px}
+.grade{display:inline-block;margin-top:12px;padding:6px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600}
+.mistakes{margin:22px 0 0;text-align:left;border-top:1px solid var(--line);padding-top:16px}
+.mistakes h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.mistake{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.mistake:last-child{border-bottom:0}
+.mistake .q{color:var(--muted);font-size:13px}
+.mistake b{font-weight:600}
+.mistake .you{color:var(--muted);font-size:13px}
+.mistake .detail{color:var(--muted);font-size:13px;margin-top:3px}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.secondary{
+  display:block;width:100%;padding:14px 16px;border-radius:12px;
+  border:1.5px solid var(--line);background:transparent;color:var(--text);
+  font:inherit;font-weight:600;cursor:pointer;
+}
+.secondary:active{background:var(--line)}
+.foot{margin-top:26px;color:var(--muted);font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app" id="app"><main id="main"></main></div>
+
+<script type="application/json" id="data">
+
+[
+  {"id":1,"title":"Приветствия и вежливость","words":[
+    {"jp":"こんにちは","kana":"こんにちは","romaji":"konnichiwa","romajiAlt":["konichiwa"],"ru":["здравствуйте","привет"]},
+    {"jp":"おはよう","kana":"おはよう","romaji":"ohayou","ru":["доброе утро"]},
+    {"jp":"こんばんは","kana":"こんばんは","romaji":"konbanwa","ru":["добрый вечер"]},
+    {"jp":"おやすみ","kana":"おやすみ","romaji":"oyasumi","ru":["спокойной ночи"]},
+    {"jp":"さようなら","kana":"さようなら","romaji":"sayounara","ru":["до свидания"]},
+    {"jp":"またね","kana":"またね","romaji":"matane","ru":["до скорого"]},
+    {"jp":"ありがとう","kana":"ありがとう","romaji":"arigatou","ru":["спасибо"]},
+    {"jp":"どういたしまして","kana":"どういたしまして","romaji":"douitashimashite","ru":["не за что"]},
+    {"jp":"すみません","kana":"すみません","romaji":"sumimasen","ru":["извините"]},
+    {"jp":"ごめんなさい","kana":"ごめんなさい","romaji":"gomennasai","ru":["простите"]},
+    {"jp":"はい","kana":"はい","romaji":"hai","ru":["да"]},
+    {"jp":"いいえ","kana":"いいえ","romaji":"iie","ru":["нет"]},
+    {"jp":"お願いします","kana":"おねがいします","romaji":"onegaishimasu","ru":["пожалуйста"]},
+    {"jp":"はじめまして","kana":"はじめまして","romaji":"hajimemashite","ru":["приятно познакомиться"]},
+    {"jp":"お元気ですか","kana":"おげんきですか","romaji":"ogenkidesuka","ru":["как вы","как дела"]},
+    {"jp":"元気","kana":"げんき","romaji":"genki","ru":["бодрый","в порядке"]},
+    {"jp":"じゃあね","kana":"じゃあね","romaji":"jaane","ru":["пока"]},
+    {"jp":"失礼します","kana":"しつれいします","romaji":"shitsureishimasu","ru":["позвольте","извините за беспокойство"]},
+    {"jp":"大丈夫","kana":"だいじょうぶ","romaji":"daijoubu","ru":["всё в порядке","нормально"]},
+    {"jp":"どうぞ","kana":"どうぞ","romaji":"douzo","ru":["прошу"]},
+    {"jp":"いただきます","kana":"いただきます","romaji":"itadakimasu","ru":["приятного аппетита"]},
+    {"jp":"もしもし","kana":"もしもし","romaji":"moshimoshi","ru":["алло"]}
+  ]},
+  {"id":2,"title":"Числа 0–20","words":[
+    {"jp":"ゼロ","kana":"ぜろ","romaji":"zero","ru":["0","ноль"]},
+    {"jp":"一","kana":"いち","romaji":"ichi","ru":["1","один"]},
+    {"jp":"二","kana":"に","romaji":"ni","ru":["2","два"]},
+    {"jp":"三","kana":"さん","romaji":"san","ru":["3","три"]},
+    {"jp":"四","kana":"よん","romaji":"yon","romajiAlt":["shi"],"ru":["4","четыре"]},
+    {"jp":"五","kana":"ご","romaji":"go","ru":["5","пять"]},
+    {"jp":"六","kana":"ろく","romaji":"roku","ru":["6","шесть"]},
+    {"jp":"七","kana":"なな","romaji":"nana","romajiAlt":["shichi"],"ru":["7","семь"]},
+    {"jp":"八","kana":"はち","romaji":"hachi","ru":["8","восемь"]},
+    {"jp":"九","kana":"きゅう","romaji":"kyuu","romajiAlt":["ku"],"ru":["9","девять"]},
+    {"jp":"十","kana":"じゅう","romaji":"juu","ru":["10","десять"]},
+    {"jp":"十一","kana":"じゅういち","romaji":"juuichi","ru":["11","одиннадцать"]},
+    {"jp":"十二","kana":"じゅうに","romaji":"juuni","ru":["12","двенадцать"]},
+    {"jp":"十三","kana":"じゅうさん","romaji":"juusan","ru":["13","тринадцать"]},
+    {"jp":"十四","kana":"じゅうよん","romaji":"juuyon","ru":["14","четырнадцать"]},
+    {"jp":"十五","kana":"じゅうご","romaji":"juugo","ru":["15","пятнадцать"]},
+    {"jp":"十六","kana":"じゅうろく","romaji":"juuroku","ru":["16","шестнадцать"]},
+    {"jp":"十七","kana":"じゅうなな","romaji":"juunana","ru":["17","семнадцать"]},
+    {"jp":"十八","kana":"じゅうはち","romaji":"juuhachi","ru":["18","восемнадцать"]},
+    {"jp":"十九","kana":"じゅうきゅう","romaji":"juukyuu","ru":["19","девятнадцать"]},
+    {"jp":"二十","kana":"にじゅう","romaji":"nijuu","ru":["20","двадцать"]}
+  ]},
+  {"id":3,"title":"Еда и напитки","words":[
+    {"jp":"水","kana":"みず","romaji":"mizu","ru":["вода"]},
+    {"jp":"お茶","kana":"おちゃ","romaji":"ocha","ru":["чай"]},
+    {"jp":"コーヒー","kana":"コーヒー","romaji":"koohii","ru":["кофе"]},
+    {"jp":"牛乳","kana":"ぎゅうにゅう","romaji":"gyuunyuu","ru":["молоко"]},
+    {"jp":"ご飯","kana":"ごはん","romaji":"gohan","ru":["рис","еда"]},
+    {"jp":"パン","kana":"パン","romaji":"pan","ru":["хлеб"]},
+    {"jp":"卵","kana":"たまご","romaji":"tamago","ru":["яйцо"]},
+    {"jp":"肉","kana":"にく","romaji":"niku","ru":["мясо"]},
+    {"jp":"魚","kana":"さかな","romaji":"sakana","ru":["рыба"]},
+    {"jp":"鶏肉","kana":"とりにく","romaji":"toriniku","ru":["курица"]},
+    {"jp":"野菜","kana":"やさい","romaji":"yasai","ru":["овощи"]},
+    {"jp":"果物","kana":"くだもの","romaji":"kudamono","ru":["фрукты"]},
+    {"jp":"りんご","kana":"りんご","romaji":"ringo","ru":["яблоко"]},
+    {"jp":"バナナ","kana":"バナナ","romaji":"banana","ru":["банан"]},
+    {"jp":"オレンジ","kana":"オレンジ","romaji":"orenji","ru":["апельсин"]},
+    {"jp":"トマト","kana":"トマト","romaji":"tomato","ru":["помидор"]},
+    {"jp":"じゃがいも","kana":"じゃがいも","romaji":"jagaimo","ru":["картофель"]},
+    {"jp":"砂糖","kana":"さとう","romaji":"satou","ru":["сахар"]},
+    {"jp":"塩","kana":"しお","romaji":"shio","ru":["соль"]},
+    {"jp":"スープ","kana":"スープ","romaji":"suupu","ru":["суп"]},
+    {"jp":"デザート","kana":"デザート","romaji":"dezaato","ru":["десерт"]}
+  ]},
+  {"id":4,"title":"Дом и вещи","words":[
+    {"jp":"家","kana":"いえ","romaji":"ie","ru":["дом"]},
+    {"jp":"部屋","kana":"へや","romaji":"heya","ru":["комната"]},
+    {"jp":"テーブル","kana":"テーブル","romaji":"teeburu","ru":["стол"]},
+    {"jp":"椅子","kana":"いす","romaji":"isu","ru":["стул"]},
+    {"jp":"ベッド","kana":"ベッド","romaji":"beddo","ru":["кровать"]},
+    {"jp":"ドア","kana":"ドア","romaji":"doa","ru":["дверь"]},
+    {"jp":"窓","kana":"まど","romaji":"mado","ru":["окно"]},
+    {"jp":"台所","kana":"だいどころ","romaji":"daidokoro","ru":["кухня"]},
+    {"jp":"お風呂","kana":"おふろ","romaji":"ofuro","ru":["ванна"]},
+    {"jp":"鍵","kana":"かぎ","romaji":"kagi","ru":["ключ"]},
+    {"jp":"電気","kana":"でんき","romaji":"denki","ru":["свет","электричество"]},
+    {"jp":"鏡","kana":"かがみ","romaji":"kagami","ru":["зеркало"]},
+    {"jp":"棚","kana":"たな","romaji":"tana","ru":["полка"]},
+    {"jp":"冷蔵庫","kana":"れいぞうこ","romaji":"reizouko","ru":["холодильник"]},
+    {"jp":"お皿","kana":"おさら","romaji":"osara","ru":["тарелка"]},
+    {"jp":"コップ","kana":"コップ","romaji":"koppu","ru":["стакан"]},
+    {"jp":"カップ","kana":"カップ","romaji":"kappu","ru":["чашка"]},
+    {"jp":"ナイフ","kana":"ナイフ","romaji":"naifu","ru":["нож"]},
+    {"jp":"フォーク","kana":"フォーク","romaji":"fooku","ru":["вилка"]},
+    {"jp":"スプーン","kana":"スプーン","romaji":"supuun","ru":["ложка"]},
+    {"jp":"時計","kana":"とけい","romaji":"tokei","ru":["часы"]}
+  ]},
+  {"id":5,"title":"Семья и люди","words":[
+    {"jp":"母","kana":"はは","romaji":"haha","ru":["мать","мама"]},
+    {"jp":"父","kana":"ちち","romaji":"chichi","ru":["отец","папа"]},
+    {"jp":"兄","kana":"あに","romaji":"ani","ru":["старший брат"]},
+    {"jp":"姉","kana":"あね","romaji":"ane","ru":["старшая сестра"]},
+    {"jp":"弟","kana":"おとうと","romaji":"otouto","ru":["младший брат"]},
+    {"jp":"妹","kana":"いもうと","romaji":"imouto","ru":["младшая сестра"]},
+    {"jp":"息子","kana":"むすこ","romaji":"musuko","ru":["сын"]},
+    {"jp":"娘","kana":"むすめ","romaji":"musume","ru":["дочь"]},
+    {"jp":"おじいさん","kana":"おじいさん","romaji":"ojiisan","ru":["дедушка"]},
+    {"jp":"おばあさん","kana":"おばあさん","romaji":"obaasan","ru":["бабушка"]},
+    {"jp":"夫","kana":"おっと","romaji":"otto","ru":["муж"]},
+    {"jp":"妻","kana":"つま","romaji":"tsuma","ru":["жена"]},
+    {"jp":"男","kana":"おとこ","romaji":"otoko","ru":["мужчина"]},
+    {"jp":"女","kana":"おんな","romaji":"onna","ru":["женщина"]},
+    {"jp":"子供","kana":"こども","romaji":"kodomo","ru":["ребёнок"]},
+    {"jp":"家族","kana":"かぞく","romaji":"kazoku","ru":["семья"]},
+    {"jp":"友達","kana":"ともだち","romaji":"tomodachi","ru":["друг"]},
+    {"jp":"隣人","kana":"りんじん","romaji":"rinjin","ru":["сосед"]},
+    {"jp":"人","kana":"ひと","romaji":"hito","ru":["человек"]},
+    {"jp":"皆","kana":"みんな","romaji":"minna","ru":["все"]},
+    {"jp":"赤ちゃん","kana":"あかちゃん","romaji":"akachan","ru":["малыш"]}
+  ]},
+  {"id":6,"title":"Цвета и описание","words":[
+    {"jp":"赤","kana":"あか","romaji":"aka","ru":["красный"]},
+    {"jp":"青","kana":"あお","romaji":"ao","ru":["синий","голубой"]},
+    {"jp":"緑","kana":"みどり","romaji":"midori","ru":["зелёный"]},
+    {"jp":"黄色","kana":"きいろ","romaji":"kiiro","ru":["жёлтый"]},
+    {"jp":"黒","kana":"くろ","romaji":"kuro","ru":["чёрный"]},
+    {"jp":"白","kana":"しろ","romaji":"shiro","ru":["белый"]},
+    {"jp":"灰色","kana":"はいいろ","romaji":"haiiro","ru":["серый"]},
+    {"jp":"茶色","kana":"ちゃいろ","romaji":"chairo","ru":["коричневый"]},
+    {"jp":"ピンク","kana":"ピンク","romaji":"pinku","ru":["розовый"]},
+    {"jp":"紫","kana":"むらさき","romaji":"murasaki","ru":["фиолетовый"]},
+    {"jp":"大きい","kana":"おおきい","romaji":"ookii","ru":["большой"]},
+    {"jp":"小さい","kana":"ちいさい","romaji":"chiisai","ru":["маленький"]},
+    {"jp":"新しい","kana":"あたらしい","romaji":"atarashii","ru":["новый"]},
+    {"jp":"古い","kana":"ふるい","romaji":"furui","ru":["старый"]},
+    {"jp":"良い","kana":"よい","romaji":"yoi","ru":["хороший"]},
+    {"jp":"悪い","kana":"わるい","romaji":"warui","ru":["плохой"]},
+    {"jp":"高い","kana":"たかい","romaji":"takai","ru":["высокий","дорогой"]},
+    {"jp":"安い","kana":"やすい","romaji":"yasui","ru":["дешёвый"]},
+    {"jp":"低い","kana":"ひくい","romaji":"hikui","ru":["низкий"]},
+    {"jp":"美しい","kana":"うつくしい","romaji":"utsukushii","ru":["красивый"]},
+    {"jp":"明るい","kana":"あかるい","romaji":"akarui","ru":["светлый","яркий"]},
+    {"jp":"長い","kana":"ながい","romaji":"nagai","ru":["длинный","долгий"]}
+  ]},
+  {"id":7,"title":"Глаголы действия","words":[
+    {"jp":"話す","kana":"はなす","romaji":"hanasu","ru":["говорить"]},
+    {"jp":"食べる","kana":"たべる","romaji":"taberu","ru":["есть"]},
+    {"jp":"飲む","kana":"のむ","romaji":"nomu","ru":["пить"]},
+    {"jp":"住む","kana":"すむ","romaji":"sumu","ru":["жить"]},
+    {"jp":"持つ","kana":"もつ","romaji":"motsu","ru":["держать","иметь"]},
+    {"jp":"欲しい","kana":"ほしい","romaji":"hoshii","ru":["хотеть","хочу"]},
+    {"jp":"行く","kana":"いく","romaji":"iku","ru":["идти"]},
+    {"jp":"する","kana":"する","romaji":"suru","ru":["делать"]},
+    {"jp":"見る","kana":"みる","romaji":"miru","ru":["видеть","смотреть"]},
+    {"jp":"知る","kana":"しる","romaji":"shiru","ru":["знать"]},
+    {"jp":"出来る","kana":"できる","romaji":"dekiru","ru":["мочь","уметь"]},
+    {"jp":"来る","kana":"くる","romaji":"kuru","ru":["приходить"]},
+    {"jp":"言う","kana":"いう","romaji":"iu","ru":["сказать"]},
+    {"jp":"あげる","kana":"あげる","romaji":"ageru","ru":["давать"]},
+    {"jp":"置く","kana":"おく","romaji":"oku","ru":["класть","ставить"]},
+    {"jp":"出る","kana":"でる","romaji":"deru","ru":["выходить"]},
+    {"jp":"着く","kana":"つく","romaji":"tsuku","ru":["прибывать","приезжать"]},
+    {"jp":"買う","kana":"かう","romaji":"kau","ru":["покупать"]},
+    {"jp":"働く","kana":"はたらく","romaji":"hataraku","ru":["работать"]},
+    {"jp":"勉強する","kana":"べんきょうする","romaji":"benkyousuru","ru":["учиться"]},
+    {"jp":"寝る","kana":"ねる","romaji":"neru","ru":["спать"]}
+  ]},
+  {"id":8,"title":"Город и транспорт","words":[
+    {"jp":"道","kana":"みち","romaji":"michi","ru":["улица","дорога"]},
+    {"jp":"広場","kana":"ひろば","romaji":"hiroba","ru":["площадь"]},
+    {"jp":"店","kana":"みせ","romaji":"mise","ru":["магазин"]},
+    {"jp":"市場","kana":"いちば","romaji":"ichiba","ru":["рынок"]},
+    {"jp":"銀行","kana":"ぎんこう","romaji":"ginkou","ru":["банк"]},
+    {"jp":"薬局","kana":"やっきょく","romaji":"yakkyoku","ru":["аптека"]},
+    {"jp":"病院","kana":"びょういん","romaji":"byouin","ru":["больница"]},
+    {"jp":"学校","kana":"がっこう","romaji":"gakkou","ru":["школа"]},
+    {"jp":"教会","kana":"きょうかい","romaji":"kyoukai","ru":["церковь"]},
+    {"jp":"公園","kana":"こうえん","romaji":"kouen","ru":["парк"]},
+    {"jp":"博物館","kana":"はくぶつかん","romaji":"hakubutsukan","ru":["музей"]},
+    {"jp":"レストラン","kana":"レストラン","romaji":"resutoran","ru":["ресторан"]},
+    {"jp":"ホテル","kana":"ホテル","romaji":"hoteru","ru":["отель"]},
+    {"jp":"電車","kana":"でんしゃ","romaji":"densha","ru":["поезд"]},
+    {"jp":"バス","kana":"バス","romaji":"basu","ru":["автобус"]},
+    {"jp":"車","kana":"くるま","romaji":"kuruma","ru":["машина"]},
+    {"jp":"地下鉄","kana":"ちかてつ","romaji":"chikatetsu","ru":["метро"]},
+    {"jp":"飛行機","kana":"ひこうき","romaji":"hikouki","ru":["самолёт"]},
+    {"jp":"切符","kana":"きっぷ","romaji":"kippu","ru":["билет"]},
+    {"jp":"駅","kana":"えき","romaji":"eki","ru":["станция","вокзал"]},
+    {"jp":"空港","kana":"くうこう","romaji":"kuukou","ru":["аэропорт"]}
+  ]},
+  {"id":9,"title":"Дни, месяцы, время","words":[
+    {"jp":"月曜日","kana":"げつようび","romaji":"getsuyoubi","ru":["понедельник"]},
+    {"jp":"火曜日","kana":"かようび","romaji":"kayoubi","ru":["вторник"]},
+    {"jp":"水曜日","kana":"すいようび","romaji":"suiyoubi","ru":["среда"]},
+    {"jp":"木曜日","kana":"もくようび","romaji":"mokuyoubi","ru":["четверг"]},
+    {"jp":"金曜日","kana":"きんようび","romaji":"kinyoubi","ru":["пятница"]},
+    {"jp":"土曜日","kana":"どようび","romaji":"doyoubi","ru":["суббота"]},
+    {"jp":"日曜日","kana":"にちようび","romaji":"nichiyoubi","ru":["воскресенье"]},
+    {"jp":"一月","kana":"いちがつ","romaji":"ichigatsu","ru":["январь"]},
+    {"jp":"二月","kana":"にがつ","romaji":"nigatsu","ru":["февраль"]},
+    {"jp":"三月","kana":"さんがつ","romaji":"sangatsu","ru":["март"]},
+    {"jp":"四月","kana":"しがつ","romaji":"shigatsu","ru":["апрель"]},
+    {"jp":"五月","kana":"ごがつ","romaji":"gogatsu","ru":["май"]},
+    {"jp":"六月","kana":"ろくがつ","romaji":"rokugatsu","ru":["июнь"]},
+    {"jp":"七月","kana":"しちがつ","romaji":"shichigatsu","ru":["июль"]},
+    {"jp":"八月","kana":"はちがつ","romaji":"hachigatsu","ru":["август"]},
+    {"jp":"九月","kana":"くがつ","romaji":"kugatsu","ru":["сентябрь"]},
+    {"jp":"十月","kana":"じゅうがつ","romaji":"juugatsu","ru":["октябрь"]},
+    {"jp":"十一月","kana":"じゅういちがつ","romaji":"juuichigatsu","ru":["ноябрь"]},
+    {"jp":"十二月","kana":"じゅうにがつ","romaji":"juunigatsu","ru":["декабрь"]},
+    {"jp":"今日","kana":"きょう","romaji":"kyou","ru":["сегодня"]},
+    {"jp":"昨日","kana":"きのう","romaji":"kinou","ru":["вчера"]},
+    {"jp":"毎日","kana":"まいにち","romaji":"mainichi","ru":["ежедневно","каждый день"]}
+  ]},
+  {"id":10,"title":"Природа и погода","words":[
+    {"jp":"太陽","kana":"たいよう","romaji":"taiyou","ru":["солнце"]},
+    {"jp":"雨","kana":"あめ","romaji":"ame","ru":["дождь"]},
+    {"jp":"雪","kana":"ゆき","romaji":"yuki","ru":["снег"]},
+    {"jp":"風","kana":"かぜ","romaji":"kaze","ru":["ветер"]},
+    {"jp":"雲","kana":"くも","romaji":"kumo","ru":["облако","туча"]},
+    {"jp":"空","kana":"そら","romaji":"sora","ru":["небо"]},
+    {"jp":"海","kana":"うみ","romaji":"umi","ru":["море"]},
+    {"jp":"川","kana":"かわ","romaji":"kawa","ru":["река"]},
+    {"jp":"山","kana":"やま","romaji":"yama","ru":["гора"]},
+    {"jp":"木","kana":"き","romaji":"ki","ru":["дерево"]},
+    {"jp":"花","kana":"はな","romaji":"hana","ru":["цветок"]},
+    {"jp":"草","kana":"くさ","romaji":"kusa","ru":["трава"]},
+    {"jp":"石","kana":"いし","romaji":"ishi","ru":["камень"]},
+    {"jp":"砂","kana":"すな","romaji":"suna","ru":["песок"]},
+    {"jp":"浜","kana":"はま","romaji":"hama","ru":["пляж","берег"]},
+    {"jp":"寒い","kana":"さむい","romaji":"samui","ru":["холодно","холодный"]},
+    {"jp":"暑い","kana":"あつい","romaji":"atsui","ru":["жарко","жаркий"]},
+    {"jp":"夏","kana":"なつ","romaji":"natsu","ru":["лето"]},
+    {"jp":"冬","kana":"ふゆ","romaji":"fuyu","ru":["зима"]},
+    {"jp":"春","kana":"はる","romaji":"haru","ru":["весна"]},
+    {"jp":"秋","kana":"あき","romaji":"aki","ru":["осень"]}
+  ]}
+]
+</script>
+<script>
+(function(){
+  'use strict';
+
+  var DATA = JSON.parse(document.getElementById('data').textContent);
+  var main = document.getElementById('main');
+  var BEST_KEY = 'ja_quiz_best_v1_';
+  var S = null;
+
+  /* ---------- проверка ответов ---------- */
+
+  function kataToHira(s){
+    return s.replace(/[\u30a1-\u30f6]/g, function(ch){
+      return String.fromCharCode(ch.charCodeAt(0) - 0x60);
+    });
+  }
+
+  function normJa(s){
+    return kataToHira(String(s).normalize('NFKC'))
+      .replace(/[\s\u3000]+/g, '')
+      .replace(/[。、．，,.!?！？「」『』（）()\[\]…・~〜\-–—:;]/g, '');
+  }
+
+  function normRomaji(s){
+    var t = String(s).toLowerCase().normalize('NFKC')
+      .replace(/ā/g, 'aa').replace(/ī/g, 'ii').replace(/ū/g, 'uu')
+      .replace(/ē/g, 'ee').replace(/ō/g, 'oo')
+      .replace(/[^a-z0-9]+/g, '');
+    t = t.replace(/sha/g, 'sya').replace(/shu/g, 'syu').replace(/sho/g, 'syo').replace(/shi/g, 'si')
+         .replace(/cha/g, 'tya').replace(/chu/g, 'tyu').replace(/cho/g, 'tyo').replace(/chi/g, 'ti')
+         .replace(/ja/g, 'zya').replace(/ju/g, 'zyu').replace(/jo/g, 'zyo').replace(/ji/g, 'zi')
+         .replace(/tsu/g, 'tu').replace(/fu/g, 'hu');
+    return t;
+  }
+
+  function collapseLong(t){
+    return t.replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/uu/g, 'u')
+            .replace(/aa/g, 'a').replace(/ii/g, 'i').replace(/ee/g, 'e');
+  }
+
+  function normRu(s){
+    return String(s).toLowerCase().normalize('NFKC')
+      .replace(/ё/g, 'е')
+      .replace(/[^0-9a-zа-я]+/g, '');
+  }
+
+  function answerOk(given, q){
+    given = String(given).trim();
+    if (!given) return false;
+
+    if (q.dir === 'ru2jp'){
+      var gja = normJa(given);
+      if (gja && (gja === normJa(q.w.jp) || gja === normJa(q.w.kana))) return true;
+      var gr = normRomaji(given);
+      if (!gr) return false;
+      var list = [q.w.romaji].concat(q.w.romajiAlt || []);
+      return list.some(function(x){
+        var er = normRomaji(x);
+        return gr === er || collapseLong(gr) === collapseLong(er);
+      });
+    }
+
+    return q.w.ru.some(function(x){ return normRu(given) === normRu(x); });
+  }
+
+  /* ---------- озвучивание ---------- */
+
+  var canSpeak = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  var SPEAKER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  var jaVoices = [];
+
+  function loadVoices(){
+    try { jaVoices = window.speechSynthesis.getVoices() || []; } catch (e){ jaVoices = []; }
+  }
+
+  if (canSpeak){
+    loadVoices();
+    try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e){}
+  }
+
+  function speakJapanese(text, btn){
+    if (!canSpeak) return;
+    if (btn) btn.classList.add('speaking');
+    try {
+      var synth = window.speechSynthesis;
+      loadVoices();
+      if (synth.speaking || synth.pending) synth.cancel();
+      var u = new SpeechSynthesisUtterance(String(text));
+      u.lang = 'ja-JP';
+      u.rate = 0.85;
+      var v = null, i;
+      for (i = 0; i < jaVoices.length; i++){
+        if (/^ja/i.test(jaVoices[i].lang)) { v = jaVoices[i]; break; }
+      }
+      if (v) u.voice = v;
+      if (btn){
+        var done = function(){ btn.classList.remove('speaking'); };
+        u.onend = done;
+        u.onerror = done;
+        setTimeout(done, 6000);
+      }
+      synth.speak(u);
+    } catch (e){ if (btn) btn.classList.remove('speaking'); }
+  }
+
+  /* ---------- утилиты ---------- */
+
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function pad(n){ return n < 10 ? '0' + n : String(n); }
+
+  function totalWords(){
+    return DATA.reduce(function(n, l){ return n + l.words.length; }, 0);
+  }
+
+  function wordForm(n){
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return 'слово';
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return 'слова';
+    return 'слов';
+  }
+
+  function getBest(id){
+    try {
+      var v = localStorage.getItem(BEST_KEY + id);
+      return v === null ? null : parseInt(v, 10);
+    } catch (e){ return null; }
+  }
+
+  function saveBest(id, pct){
+    try {
+      var b = getBest(id);
+      if (b === null || pct > b) localStorage.setItem(BEST_KEY + id, String(pct));
+    } catch (e){}
+  }
+
+  function displayJp(w){
+    return w.jp === w.kana ? w.jp : w.jp + '（' + w.kana + '）';
+  }
+
+  function expectedText(q){
+    return q.dir === 'ru2jp' ? displayJp(q.w) : q.w.ru[0];
+  }
+
+  function detailFor(q){
+    if (q.dir === 'ru2jp'){
+      return (q.w.jp !== q.w.kana ? q.w.kana + ' · ' : '') + q.w.romaji;
+    }
+    return displayJp(q.w) + ' · ' + q.w.romaji;
+  }
+
+  /* ---------- меню ---------- */
+
+  function showMenu(){
+    S = null;
+    var html = '<h1>Японский</h1>'
+      + '<p class="sub">' + DATA.length + ' уроков · ' + totalWords() + ' слов · перевод в обе стороны</p>'
+      + '<div class="lessons">';
+    DATA.forEach(function(l){
+      var best = getBest(l.id);
+      html += '<button class="lesson" data-id="' + l.id + '">'
+        + '<span class="num">' + pad(l.id) + '</span>'
+        + '<span class="info"><b>' + esc(l.title) + '</b><small>' + l.words.length + ' ' + wordForm(l.words.length) + '</small></span>'
+        + '<span class="best">' + (best !== null ? best + '%' : '') + '</span>'
+        + '</button>';
+    });
+    html += '</div>'
+      + '<p class="foot">Половина вопросов — с русского на японский, половина — с японского на русский. '
+      + 'Ответ можно писать кандзи, каной или ромадзи: «水», «みず», «mizu» засчитываются одинаково. '
+      + 'Файл работает без интернета.</p>';
+    main.innerHTML = html;
+    Array.prototype.forEach.call(main.querySelectorAll('.lesson'), function(btn){
+      btn.addEventListener('click', function(){ startLesson(Number(btn.getAttribute('data-id'))); });
+    });
+  }
+
+  /* ---------- урок ---------- */
+
+  function startLesson(id){
+    var lesson = DATA.filter(function(l){ return l.id === id; })[0];
+    var words = lesson.words.slice();
+    var half = Math.round(words.length / 2);
+    shuffle(words);
+    var qs = words.map(function(w, idx){
+      return { w: w, dir: idx < half ? 'ru2jp' : 'jp2ru' };
+    });
+    shuffle(qs);
+    S = { lesson: lesson, qs: qs, i: 0, correct: 0, mistakes: [], answered: false, retry: false };
+    renderQuestion();
+  }
+
+  function startRetry(){
+    var lesson = S.lesson;
+    var qs = shuffle(S.mistakes.map(function(m){ return m.q; }));
+    S = { lesson: lesson, qs: qs, i: 0, correct: 0, mistakes: [], answered: false, retry: true };
+    renderQuestion();
+  }
+
+  function promptOf(q){
+    return q.dir === 'ru2jp' ? q.w.ru[0] : q.w.jp;
+  }
+
+  function renderQuestion(){
+    var q = S.qs[S.i], ru2jp = q.dir === 'ru2jp';
+    var prompt = promptOf(q);
+    var label = ru2jp ? 'Переведи на японский' : 'Переведи на русский';
+    var pct = Math.round(S.i / S.qs.length * 100);
+
+    main.innerHTML =
+      '<div class="topbar">'
+      + '<button type="button" class="link" id="back">← Уроки</button>'
+      + '<span class="counter">' + (S.i + 1) + ' / ' + S.qs.length + '</span>'
+      + '</div>'
+      + '<div class="progress"><div class="bar" style="width:' + pct + '%"></div></div>'
+      + '<div class="card">'
+      + '<div class="tag">' + label + '</div>'
+      + '<div class="promptRow">'
+      + '<div class="prompt" lang="' + (ru2jp ? 'ru' : 'ja') + '">' + esc(prompt) + '</div>'
+      + (canSpeak ? '<button type="button" class="speak" id="speak" aria-label="Произнести по-японски" title="Произнести по-японски">' + SPEAKER_SVG + '</button>' : '')
+      + '</div>'
+      + '<form id="form" autocomplete="off" novalidate>'
+      + '<input id="inp" class="answer" type="text" lang="' + (ru2jp ? 'ja' : 'ru') + '" '
+      + 'autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '
+      + 'inputmode="text" placeholder="' + (ru2jp ? 'кандзи, кана или ромадзи' : 'по-русски') + '">'
+      + '<button id="action" class="primary" type="submit">Проверить</button>'
+      + '</form>'
+      + '<div id="fb" class="feedback" hidden></div>'
+      + '</div>';
+
+    document.getElementById('back').addEventListener('click', goBack);
+    document.getElementById('form').addEventListener('submit', function(e){
+      e.preventDefault();
+      if (S.answered) nextQuestion();
+      else checkAnswer();
+    });
+    var sp = document.getElementById('speak');
+    if (sp) sp.addEventListener('click', function(){ speakJapanese(q.w.kana, sp); });
+
+    window.scrollTo(0, 0);
+    var inp = document.getElementById('inp');
+    try { inp.focus(); } catch (e){}
+  }
+
+  function checkAnswer(){
+    var q = S.qs[S.i], inp = document.getElementById('inp');
+    var given = inp.value.trim();
+    if (!given){ inp.focus(); return; }
+
+    var ok = answerOk(given, q);
+    var expected = expectedText(q);
+
+    S.answered = true;
+    if (ok) S.correct++;
+    else S.mistakes.push({ q: q, given: given, expected: expected });
+
+    inp.disabled = true;
+    var fb = document.getElementById('fb');
+    fb.hidden = false;
+    if (ok){
+      fb.className = 'feedback ok';
+      fb.innerHTML = '<div>✓ Верно</div><div class="ans">' + esc(expected) + '</div>'
+        + '<div class="given">' + esc(detailFor(q)) + '</div>';
+    } else {
+      fb.className = 'feedback bad';
+      fb.innerHTML = '<div>✗ Неверно</div>'
+        + '<div class="ans">' + esc(expected) + '</div>'
+        + '<div class="given">' + esc(detailFor(q)) + '</div>'
+        + '<div class="given">Ты написал: «' + esc(given) + '»</div>';
+    }
+    try { fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e){}
+
+    var btn = document.getElementById('action');
+    btn.textContent = (S.i === S.qs.length - 1) ? 'Итоги →' : 'Далее →';
+  }
+
+  function nextQuestion(){
+    S.i++;
+    S.answered = false;
+    if (S.i >= S.qs.length) showResult();
+    else renderQuestion();
+  }
+
+  function goBack(){
+    if (S && (S.i > 0 || S.answered) && !confirm('Прервать урок? Прогресс не сохранится.')) return;
+    showMenu();
+  }
+
+  /* ---------- итоги ---------- */
+
+  function showResult(){
+    var total = S.qs.length, correct = S.correct;
+    var pct = Math.round(correct / total * 100);
+    if (!S.retry) saveBest(S.lesson.id, pct);
+
+    var grade = pct >= 90 ? 'Отлично' : pct >= 70 ? 'Хорошо' : pct >= 50 ? 'Нормально' : 'Стоит повторить';
+
+    var html = '<h2>' + esc(S.lesson.title) + '</h2>'
+      + '<div class="card result">'
+      + '<div class="score">' + correct + '<small> / ' + total + '</small></div>'
+      + '<div class="pct">' + pct + '%</div>'
+      + '<span class="grade">' + grade + '</span>'
+      + '</div>';
+
+    if (S.mistakes.length){
+      html += '<div class="mistakes"><h3>Ошибки</h3>';
+      S.mistakes.forEach(function(m){
+        html += '<div class="mistake">'
+          + '<div class="q">' + esc(promptOf(m.q)) + '</div>'
+          + '<div class="ansrow">'
+          + '<b>' + esc(m.expected) + '</b>'
+          + (canSpeak ? '<button type="button" class="speak small" data-say="' + esc(m.q.w.kana) + '" aria-label="Произнести по-японски" title="Произнести по-японски">' + SPEAKER_SVG + '</button>' : '')
+          + '<span class="you">· ты: ' + esc(m.given) + '</span>'
+          + '</div>'
+          + '<div class="detail">' + esc(detailFor(m.q)) + '</div>'
+          + '</div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<p class="foot">Без ошибок — этот набор можно переносить в повторение.</p>';
+    }
+
+    html += '<div class="actions">'
+      + '<button class="primary" id="again">Пройти ещё раз</button>'
+      + (S.mistakes.length ? '<button class="secondary" id="fix">Повторить ошибки (' + S.mistakes.length + ')</button>' : '')
+      + '<button class="secondary" id="menu">К урокам</button>'
+      + '</div>';
+
+    main.innerHTML = html;
+
+    Array.prototype.forEach.call(main.querySelectorAll('.speak[data-say]'), function(btn){
+      btn.addEventListener('click', function(){ speakJapanese(btn.getAttribute('data-say'), btn); });
+    });
+    document.getElementById('again').addEventListener('click', function(){
+      startLesson(S.lesson.id);
+    });
+    var fix = document.getElementById('fix');
+    if (fix) fix.addEventListener('click', startRetry);
+    document.getElementById('menu').addEventListener('click', showMenu);
+  }
+
+  showMenu();
+})();
+</script>
+</body>
+</html>
